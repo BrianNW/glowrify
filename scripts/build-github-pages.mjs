@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,10 +23,15 @@ await mkdir(outputDirectory, { recursive: true });
 for (const file of ["index.html", "pricing.html", "hours.html", "preparation.html", "post-op.html", "training.html", "training-intake.html", "styles.css", "pages-script.js"]) {
   await cp(path.join(staticDirectory, file), path.join(outputDirectory, file));
 }
+await cp(path.join(repositoryDirectory, "bookings.html"), path.join(outputDirectory, "bookings.html"));
 await cp(path.join(staticDirectory, "images"), path.join(outputDirectory, "images"), { recursive: true });
 await cp(
   path.join(repositoryDirectory, "images", "logo-transparent1.png"),
   path.join(outputDirectory, "images", "logo-transparent1.png"),
+);
+await cp(
+  path.join(repositoryDirectory, "banner-video1.mp4"),
+  path.join(outputDirectory, "banner-video1.mp4"),
 );
 await mkdir(path.join(outputDirectory, "documents"), { recursive: true });
 await cp(
@@ -33,6 +39,10 @@ await cp(
   path.join(outputDirectory, "documents", "teeth-whitening-training-intake.pdf"),
 );
 
+const stylesHash = createHash("sha256")
+  .update(await readFile(path.join(staticDirectory, "styles.css")))
+  .digest("hex")
+  .slice(0, 12);
 const pathReplacements = [
   ["/site/index.html", "./index.html"],
   ["/site/pricing.html", "./pricing.html"],
@@ -43,32 +53,22 @@ const pathReplacements = [
   ["/training", "./training.html"],
   ["/documents/", "./documents/"],
 ];
-const bookingInquiry = "mailto:glowrify.co@gmail.com?subject=Teeth%20whitening%20booking%20inquiry";
-const htmlFiles = ["index.html", "pricing.html", "hours.html", "preparation.html", "post-op.html", "training.html", "training-intake.html"];
+const htmlFiles = ["index.html", "pricing.html", "hours.html", "preparation.html", "post-op.html", "training.html", "training-intake.html", "bookings.html"];
 
 for (const file of htmlFiles) {
   const destination = path.join(outputDirectory, file);
   let html = await readFile(destination, "utf8");
+  html = html.replace('href="styles.css"', `href="styles.css?v=${stylesHash}"`);
   html = html.replaceAll('src="script.js"', 'src="pages-script.js"');
-  html = html.replace(
-    /<a\b([^>]*\bhref=["']\/bookings?\/?["'][^>]*)>([\s\S]*?)<\/a>/gi,
-    (_anchor, attributes, content) => {
-      const updatedAttributes = attributes
-        .replace(/\bhref=["'][^"']+["']/i, `href="${bookingInquiry}"`)
-        .replace(/\baria-label=["'][^"']*["']/i, 'aria-label="Email to ask about teeth whitening"');
-      const updatedContent = content
-        .replace(/Book a visit/gi, "Email to book")
-        .replace(/Book now/gi, "Email to book");
-      return `<a${updatedAttributes}>${updatedContent}</a>`;
-    },
-  );
   for (const [from, to] of pathReplacements) {
     html = html.replaceAll(`href="${from}`, `href="${to}`);
   }
-  html = html.replace(
-    "</header>",
-    `</header>\n    <aside class="pages-static-notice" role="note">Online booking and admin tools are not available on this static site. To ask about a visit, email <a href="mailto:glowrify.co@gmail.com">glowrify.co@gmail.com</a>.</aside>`,
-  );
+  if (file !== "bookings.html") {
+    html = html.replace(
+      "</header>",
+      `</header>\n    <aside class="pages-static-notice" role="note">Online booking and admin tools are not available on this static site. To ask about a visit, email <a href="mailto:glowrify.co@gmail.com">glowrify.co@gmail.com</a>.</aside>`,
+    );
+  }
   await writeFile(destination, html);
 }
 
