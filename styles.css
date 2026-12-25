@@ -2250,44 +2250,6 @@ h2 em {
   background: var(--paper);
 }
 
-.booking-preview--disabled {
-  filter: grayscale(1) saturate(0.3);
-  opacity: 0.82;
-  pointer-events: none;
-}
-
-.booking-preview__page-overlay {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  z-index: 9;
-  pointer-events: none;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.booking-preview__page-overlay span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  border: 1px solid rgba(189, 104, 119, 0.35);
-  border-radius: 999px;
-  padding: 0.9rem 1.6rem;
-  color: #fff;
-  background: linear-gradient(135deg, rgba(189, 104, 119, 0.96), rgba(149, 81, 92, 0.95));
-  box-shadow: 0 1rem 2.2rem rgba(88, 52, 56, 0.2);
-  font: 700 0.68rem/1 var(--sans);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.booking-preview__page-overlay span::before {
-  content: "✳";
-  font-size: 0.85rem;
-  line-height: 1;
-}
-
 .booking-preview__calendar-overlay {
   position: absolute;
   inset: 0;
