@@ -20,7 +20,7 @@ if (outputStats && (!outputStats.isDirectory() || (await readdir(outputDirectory
 }
 
 await mkdir(outputDirectory, { recursive: true });
-for (const file of ["index.html", "pricing.html", "hours.html", "preparation.html", "post-op.html", "training.html", "training-intake.html", "styles.css", "pages-script.js"]) {
+for (const file of ["index.html", "pricing.html", "hours.html", "preparation.html", "post-op.html", "training.html", "training-intake.html", "styles.css", "pages-script.js", "favicon.ico"]) {
   await cp(path.join(staticDirectory, file), path.join(outputDirectory, file));
 }
 await cp(path.join(repositoryDirectory, "bookings.html"), path.join(outputDirectory, "bookings.html"));
