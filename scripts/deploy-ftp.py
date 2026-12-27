@@ -12,13 +12,23 @@ FTP_PASS, FTP_REMOTE_DIR). The .env file is gitignored.
 import os
 import subprocess
 import sys
-from ftplib import FTP
+from ftplib import FTP, FTP_TLS
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Files/dirs that exist in the repo but should never be uploaded.
-EXCLUDED_NAMES = {".git", ".github", ".env", "node_modules", "booking-app", "__pycache__"}
+EXCLUDED_NAMES = {
+    ".git",
+    ".github",
+    ".gitignore",
+    ".env",
+    "node_modules",
+    "booking-app",
+    "__pycache__",
+    "scripts",
+    "README.md",
+}
 EXCLUDED_SUFFIXES = {".log"}
 
 
@@ -36,6 +46,8 @@ def load_env(path):
 def is_excluded(rel: Path):
     parts = set(rel.parts)
     if parts & EXCLUDED_NAMES:
+        return True
+    if any(p == ".env" or p.startswith(".env.") for p in parts):
         return True
     return rel.suffix in EXCLUDED_SUFFIXES
 
@@ -99,8 +111,26 @@ def main():
     elif args == ["--all"]:
         files = all_files()
     else:
-        files = [Path(a) for a in args]
-        missing = [str(f) for f in files if not (REPO_ROOT / f).is_file()]
+        files = []
+        missing = []
+        blocked = []
+        for a in args:
+            candidate = (REPO_ROOT / a).resolve()
+            try:
+                rel = candidate.relative_to(REPO_ROOT)
+            except ValueError:
+                blocked.append(a)
+                continue
+            if is_excluded(rel):
+                blocked.append(a)
+                continue
+            if not candidate.is_file():
+                missing.append(a)
+                continue
+            files.append(rel)
+        if blocked:
+            print("Refusing to upload excluded or out-of-repo files:", *blocked, sep="\n  ")
+            sys.exit(1)
         if missing:
             print("Missing local files:", *missing, sep="\n  ")
             sys.exit(1)
@@ -116,9 +146,12 @@ def main():
     password = env["FTP_PASS"]
     remote_root = env.get("FTP_REMOTE_DIR", "/").rstrip("/")
 
-    ftp = FTP()
+    use_tls = env.get("FTP_USE_TLS", "true").strip().lower() not in ("0", "false", "no")
+    ftp = FTP_TLS() if use_tls else FTP()
     ftp.connect(host, port, timeout=30)
     ftp.login(user, password)
+    if use_tls:
+        ftp.prot_p()
     try:
         for rel in files:
             upload(ftp, remote_root, rel)
