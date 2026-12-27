@@ -10,6 +10,7 @@ FTP_PASS, FTP_REMOTE_DIR). The .env file is gitignored.
 """
 
 import os
+import ssl
 import subprocess
 import sys
 from ftplib import FTP, FTP_TLS
@@ -147,7 +148,7 @@ def main():
     remote_root = env.get("FTP_REMOTE_DIR", "/").rstrip("/")
 
     use_tls = env.get("FTP_USE_TLS", "true").strip().lower() not in ("0", "false", "no")
-    ftp = FTP_TLS() if use_tls else FTP()
+    ftp = FTP_TLS(context=ssl.create_default_context()) if use_tls else FTP()
     ftp.connect(host, port, timeout=30)
     ftp.login(user, password)
     if use_tls:
